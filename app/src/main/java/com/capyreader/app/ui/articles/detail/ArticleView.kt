@@ -88,27 +88,33 @@ fun ArticleView(
         }
     }
 
-    val index = remember(
-        article.id,
-        articles.itemCount,
-    ) {
-        articles.itemSnapshotList.indexOfFirst { it?.id == article.id }
+    // Capture a stable snapshot of the article list when the article is opened
+    // This prevents navigation from breaking when the list refreshes
+    val articleSnapshot = remember(article.id) {
+        articles.itemSnapshotList.items.toList()
     }
 
-    val previousIndex = index - 1
-    val nextIndex = index + 1
+    val snapshotIndex = remember(article.id) {
+        articleSnapshot.indexOfFirst { it.id == article.id }
+    }
 
-    val hasPrevious = previousIndex > -1 && articles[index - 1] != null
-    val hasNext = nextIndex < articles.itemCount && articles[index + 1] != null
+    // For scroll position, use the current list to get accurate position after state changes
+    val currentIndex = articles.itemSnapshotList.items.indexOfFirst { it.id == article.id }
+
+    val previousIndex = snapshotIndex - 1
+    val nextIndex = snapshotIndex + 1
+
+    val hasPrevious = previousIndex > -1 && previousIndex < articleSnapshot.size
+    val hasNext = nextIndex > -1 && nextIndex < articleSnapshot.size
 
     fun selectPrevious() {
-        articles[previousIndex]?.let {
+        articleSnapshot.getOrNull(previousIndex)?.let {
             onSelectArticle(it.id)
         }
     }
 
     fun selectNext() {
-        articles[nextIndex]?.let {
+        articleSnapshot.getOrNull(nextIndex)?.let {
             onSelectArticle(it.id)
         }
     }
@@ -199,9 +205,9 @@ fun ArticleView(
         },
     )
 
-    LaunchedEffect(index) {
-        if (index > -1) {
-            onScrollToArticle(index)
+    LaunchedEffect(currentIndex) {
+        if (currentIndex > -1) {
+            onScrollToArticle(currentIndex)
         }
     }
 

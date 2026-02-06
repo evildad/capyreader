@@ -2,6 +2,7 @@ package com.jocmp.capy.persistence
 
 import androidx.paging.PagingSource
 import app.cash.sqldelight.paging3.QueryPagingSource
+import com.jocmp.capy.AccountPreferences
 import com.jocmp.capy.Article
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.FeedPriority
@@ -10,8 +11,11 @@ import com.jocmp.capy.db.Database
 import kotlinx.coroutines.Dispatchers
 import java.time.OffsetDateTime
 
-class ArticlePagerFactory(private val database: Database) {
-    private val articles = ArticleRecords(database)
+class ArticlePagerFactory(
+    private val database: Database,
+    private val preferences: AccountPreferences,
+) {
+    private val articles = ArticleRecords(database, preferences)
 
     fun findArticles(
         filter: ArticleFilter,

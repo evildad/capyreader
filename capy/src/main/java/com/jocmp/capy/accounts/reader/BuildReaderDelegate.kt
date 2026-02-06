@@ -20,6 +20,7 @@ internal fun buildReaderDelegate(
     return ReaderAccountDelegate(
         source = source,
         database = database,
+        preferences = preferences,
         googleReader = GoogleReader.create(
             client = httpClient,
             baseURL = preferences.url.get()

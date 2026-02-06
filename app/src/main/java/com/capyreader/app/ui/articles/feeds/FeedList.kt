@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -35,6 +36,9 @@ import com.capyreader.app.ui.articles.ArticleStatusIcon
 import com.capyreader.app.ui.articles.CountBadge
 import com.capyreader.app.ui.articles.ListTitle
 import com.capyreader.app.ui.articles.SavedSearchRow
+import com.capyreader.app.ui.components.pullrefresh.SwipeRefresh
+import com.capyreader.app.ui.components.pullrefresh.rememberSwipeRefreshState
+import com.capyreader.app.ui.collectChangesWithCurrent
 import com.capyreader.app.ui.fixtures.FeedSample
 import com.capyreader.app.ui.fixtures.FolderPreviewFixture
 import com.capyreader.app.ui.fixtures.PreviewKoinApplication
@@ -46,6 +50,7 @@ import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
 import com.jocmp.capy.accounts.Source
+import org.koin.compose.koinInject
 
 @Composable
 fun FeedList(
@@ -71,172 +76,189 @@ fun FeedList(
     val articleStatus = filter.status
     val scrollState = rememberScrollState()
     val buttonState = rememberRefreshButtonState(refreshState)
+    val appPreferences: com.capyreader.app.preferences.AppPreferences = org.koin.compose.koinInject()
+    val enablePullToRefresh by appPreferences.evildadOptions.enablePullToRefreshDrawer.collectChangesWithCurrent()
 
-    Column(
-        Modifier.fillMaxSize()
+    val swipeRefreshState = rememberSwipeRefreshState(
+        isRefreshing = refreshState == AngleRefreshState.RUNNING || refreshState == AngleRefreshState.SETTLING
+    )
+
+    // Only enable swipe when scrolled to top
+    val isAtTop = scrollState.value == 0
+    val swipeEnabled = enablePullToRefresh && isAtTop
+
+    SwipeRefresh(
+        state = swipeRefreshState,
+        onRefresh = onRefresh,
+        onTriggerThreshold = {},
+        swipeEnabled = swipeEnabled,
     ) {
         Column(
-            Modifier
-                .verticalScroll(scrollState)
-                .padding(horizontal = 12.dp)
-                .weight(1f)
-                .fillMaxSize()
+            Modifier.fillMaxSize()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                Modifier
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 12.dp)
+                    .weight(1f)
+                    .fillMaxSize()
             ) {
-                Text(
-                    stringResource(R.string.feed_nav_drawer_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier
-                        .padding(
-                            vertical = 18.dp,
-                            horizontal = 12.dp
-                        ),
-                )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { onNavigateToSettings() }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = stringResource(R.string.settings)
-                        )
-                    }
-                    IconButton(onClick = {
-                        onRefresh()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.feed_nav_drawer_refresh_all),
-                            modifier = Modifier.graphicsLayer {
-                                rotationZ = buttonState.iconRotation
+                    Text(
+                        stringResource(R.string.feed_nav_drawer_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier
+                            .padding(
+                                vertical = 18.dp,
+                                horizontal = 12.dp
+                            ),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { onNavigateToSettings() }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = stringResource(R.string.settings)
+                            )
+                        }
+                        IconButton(onClick = {
+                            onRefresh()
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.feed_nav_drawer_refresh_all),
+                                modifier = Modifier.graphicsLayer {
+                                    rotationZ = buttonState.iconRotation
+                                }
+                            )
+                        }
+                        AddFeedButton(
+                            iconOnly = true,
+                            onComplete = {
+                                onFeedAdded(it)
                             }
                         )
                     }
-                    AddFeedButton(
-                        iconOnly = true,
-                        onComplete = {
-                            onFeedAdded(it)
+                }
+                DrawerItem(
+                    icon = { ArticleStatusIcon(status = articleStatus) },
+                    label = {
+                        ListTitle(
+                            stringResource(articleStatus.navigationTitle),
+                        )
+                    },
+                    badge = { CountBadge(count = statusCount) },
+                    selected = filter.hasArticlesSelected(),
+                    onClick = {
+                        onFilterSelect()
+                    }
+                )
+
+                if (showTodayFilter) {
+                    DrawerItem(
+                        icon = {
+                            Icon(
+                                Icons.Rounded.Today,
+                                contentDescription = null
+                            )
+                        },
+                        label = {
+                            ListTitle(
+                                stringResource(R.string.filter_today),
+                            )
+                        },
+                        badge = { CountBadge(count = todayCount) },
+                        selected = filter.hasTodaySelected(),
+                        onClick = {
+                            onSelectToday()
                         }
                     )
                 }
-            }
-            DrawerItem(
-                icon = { ArticleStatusIcon(status = articleStatus) },
-                label = {
-                    ListTitle(
-                        stringResource(articleStatus.navigationTitle),
-                    )
-                },
-                badge = { CountBadge(count = statusCount) },
-                selected = filter.hasArticlesSelected(),
-                onClick = {
-                    onFilterSelect()
-                }
-            )
 
-            if (showTodayFilter) {
-                DrawerItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Today,
-                            contentDescription = null
-                        )
-                    },
-                    label = {
-                        ListTitle(
-                            stringResource(R.string.filter_today),
-                        )
-                    },
-                    badge = { CountBadge(count = todayCount) },
-                    selected = filter.hasTodaySelected(),
-                    onClick = {
-                        onSelectToday()
+                Spacer(Modifier.height(8.dp))
+
+                if (savedSearches.isNotEmpty()) {
+                    val savedSearchesTitle = if (source == Source.FRESHRSS) {
+                        stringResource(R.string.freshrss_nav_headline_my_labels)
+                    } else {
+                        stringResource(R.string.nav_headline_saved_searches)
                     }
+
+                    FeedListDivider()
+                    FeedGroupList(
+                        type = FeedGroup.SAVED_SEARCHES,
+                        title = savedSearchesTitle,
+                    ) {
+                        savedSearches.forEach {
+                            SavedSearchRow(
+                                onSelect = onSelectSavedSearch,
+                                selected = filter.isSavedSearchSelected(it),
+                                savedSearch = it,
+                            )
+                        }
+                    }
+                }
+
+                if (folders.isNotEmpty()) {
+                    FeedListDivider()
+                    FeedGroupList(
+                        type = FeedGroup.FOLDERS,
+                        title = stringResource(source.folderNavTitle)
+                    ) {
+                        folders.forEach { folder ->
+                            FolderRow(
+                                folder = folder,
+                                onFolderSelect = onSelectFolder,
+                                onFeedSelect = { feed ->
+                                    onSelectFeed(feed, folder.title)
+                                },
+                                filter = filter
+                            )
+                        }
+                    }
+                }
+
+                if (feeds.isNotEmpty()) {
+                    FeedListDivider()
+                    FeedGroupList(
+                        type = FeedGroup.FEEDS,
+                        title = stringResource(R.string.nav_headline_feeds),
+                    ) {
+                        feeds.forEach { feed ->
+                            FeedRow(
+                                feed = feed,
+                                onSelect = {
+                                    onSelectFeed(it, null)
+                                },
+                                selected = filter.isFeedSelected(feed),
+                            )
+                        }
+                    }
+                }
+
+                Box(Modifier.padding(vertical = 16.dp))
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                ArticleStatusBar(
+                    status = filter.status,
+                    onSelectStatus = onSelectStatus,
                 )
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            if (savedSearches.isNotEmpty()) {
-                val savedSearchesTitle = if (source == Source.FRESHRSS) {
-                    stringResource(R.string.freshrss_nav_headline_my_labels)
-                } else {
-                    stringResource(R.string.nav_headline_saved_searches)
-                }
-
-                FeedListDivider()
-                FeedGroupList(
-                    type = FeedGroup.SAVED_SEARCHES,
-                    title = savedSearchesTitle,
-                ) {
-                    savedSearches.forEach {
-                        SavedSearchRow(
-                            onSelect = onSelectSavedSearch,
-                            selected = filter.isSavedSearchSelected(it),
-                            savedSearch = it,
-                        )
-                    }
-                }
-            }
-
-            if (folders.isNotEmpty()) {
-                FeedListDivider()
-                FeedGroupList(
-                    type = FeedGroup.FOLDERS,
-                    title = stringResource(source.folderNavTitle)
-                ) {
-                    folders.forEach { folder ->
-                        FolderRow(
-                            folder = folder,
-                            onFolderSelect = onSelectFolder,
-                            onFeedSelect = { feed ->
-                                onSelectFeed(feed, folder.title)
-                            },
-                            filter = filter
-                        )
-                    }
-                }
-            }
-
-            if (feeds.isNotEmpty()) {
-                FeedListDivider()
-                FeedGroupList(
-                    type = FeedGroup.FEEDS,
-                    title = stringResource(R.string.nav_headline_feeds),
-                ) {
-                    feeds.forEach { feed ->
-                        FeedRow(
-                            feed = feed,
-                            onSelect = {
-                                onSelectFeed(it, null)
-                            },
-                            selected = filter.isFeedSelected(feed),
-                        )
-                    }
-                }
-            }
-
-            Box(Modifier.padding(vertical = 16.dp))
-        }
-
-        HorizontalDivider()
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            ArticleStatusBar(
-                status = filter.status,
-                onSelectStatus = onSelectStatus,
-            )
         }
     }
 }

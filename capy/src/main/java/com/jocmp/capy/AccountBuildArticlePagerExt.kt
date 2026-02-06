@@ -18,7 +18,7 @@ fun Account.buildArticlePager(
             prefetchDistance = 10,
         ),
         pagingSourceFactory = {
-            ArticlePagerFactory(database).findArticles(
+            ArticlePagerFactory(database, preferences).findArticles(
                 filter = filter,
                 query = query,
                 sortOrder = sortOrder,

@@ -184,6 +184,14 @@ fun ArticleScreen(
         }
         var refreshAllState by remember { mutableStateOf(AngleRefreshState.STOPPED) }
 
+        // Reset refresh state to STOPPED after settling animation completes
+        LaunchedEffect(refreshAllState) {
+            if (refreshAllState == AngleRefreshState.SETTLING) {
+                delay(1080L) // Wait for settling animation to complete (RotationDuration)
+                refreshAllState = AngleRefreshState.STOPPED
+            }
+        }
+
         val (isUpdatePasswordDialogOpen, setUpdatePasswordDialogOpen) = rememberSaveable {
             mutableStateOf(false)
         }
@@ -233,16 +241,6 @@ fun ArticleScreen(
                 listState.scrollToItem(0)
                 resetScrollBehaviorOffset()
             }
-        }
-
-        LaunchedEffect(listState) {
-            snapshotFlow { listState.layoutInfo.totalItemsCount }
-                .drop(if (enableMarkReadOnScroll) 0 else 1)
-                .distinctUntilChanged()
-                .collect {
-                    listState.scrollToItem(0)
-                    resetScrollBehaviorOffset()
-                }
         }
 
         val (scrolledFilter, setScrolledFilter) = remember { mutableStateOf<ArticleFilter?>(null) }

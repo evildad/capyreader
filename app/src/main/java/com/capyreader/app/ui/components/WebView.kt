@@ -22,8 +22,10 @@ import com.capyreader.app.common.AudioEnclosure
 import com.capyreader.app.common.Media
 import com.capyreader.app.common.WebViewInterface
 import com.capyreader.app.common.rememberTalkbackPreference
+import com.capyreader.app.preferences.AppPreferences
 import com.capyreader.app.ui.articles.detail.articleTemplateColors
 import com.capyreader.app.ui.articles.detail.byline
+import com.capyreader.app.ui.collectChangesWithCurrent
 import com.jocmp.capy.Article
 import com.jocmp.capy.articles.ArticleRenderer
 import com.jocmp.capy.logging.CapyLog
@@ -232,6 +234,7 @@ fun rememberWebViewState(
     onOpenLink: (url: Uri) -> Unit,
     onOpenAudioPlayer: (audio: AudioEnclosure) -> Unit = {},
     onPauseAudio: () -> Unit = {},
+    onToggleStar: () -> Unit = {},  // ADD THIS LINE
     currentAudioUrl: String? = null,
     isAudioPlaying: Boolean = false,
     key: String? = null,
@@ -239,6 +242,8 @@ fun rememberWebViewState(
     val enableNativeScroll by rememberTalkbackPreference()
     val colors = articleTemplateColors()
     val context = LocalContext.current
+    val appPreferences: AppPreferences = koinInject()
+    val enableDoubleTap by appPreferences.evildadOptions.enableDoubleTapToStar.collectChangesWithCurrent()
     val currentAudioUrlState by rememberUpdatedState(currentAudioUrl)
     val isAudioPlayingState by rememberUpdatedState(isAudioPlaying)
 
@@ -278,6 +283,21 @@ fun rememberWebViewState(
 
             setOnLongClickListener {
                 hitTestResult.type == SRC_ANCHOR_TYPE
+            }
+
+            // Conditionally enable double-tap to star based on preference
+            if (enableDoubleTap) {
+                val gestureDetector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
+                    override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                        onToggleStar()
+                        return true
+                    }
+                })
+
+                setOnTouchListener { v, event ->
+                    gestureDetector.onTouchEvent(event)
+                    false // Return false to allow normal WebView touch handling
+                }
             }
 
             addJavascriptInterface(webViewInterface, WebViewInterface.INTERFACE_NAME)

@@ -55,19 +55,6 @@ fun ArticleActions(
             )
         }
     }
-    ToolbarTooltip(
-        message = stringResource(R.string.article_view_star)
-    ) {
-        IconButton(
-            onClick = { onToggleStar() },
-
-            ) {
-            Icon(
-                starredIcon(article),
-                contentDescription = stringResource(R.string.article_view_star)
-            )
-        }
-    }
     if (labelsActions.showLabels) {
         ToolbarTooltip(
             message = stringResource(R.string.freshrss_article_actions_label)
@@ -96,6 +83,19 @@ fun ArticleActions(
                     contentDescription = stringResource(R.string.extract_full_content)
                 )
             }
+        }
+    }
+    ToolbarTooltip(
+        message = stringResource(R.string.article_view_star)
+    ) {
+        IconButton(
+            onClick = { onToggleStar() },
+
+            ) {
+            Icon(
+                starredIcon(article),
+                contentDescription = stringResource(R.string.article_view_star)
+            )
         }
     }
     ToolbarTooltip(

@@ -24,6 +24,7 @@ import com.capyreader.app.ui.provideLinkOpener
 import com.capyreader.app.ui.settings.panels.AboutSettingsPanel
 import com.capyreader.app.ui.settings.panels.AccountSettingsPanel
 import com.capyreader.app.ui.settings.panels.DisplaySettingsPanel
+import com.capyreader.app.ui.settings.panels.EvildadSettingsPanel
 import com.capyreader.app.ui.settings.panels.GeneralSettingsPanel
 import com.capyreader.app.ui.settings.panels.GesturesSettingPanel
 import com.capyreader.app.ui.settings.panels.NotificationsSettingsPanel
@@ -103,6 +104,7 @@ fun SettingsView(
 
                             SettingsPanel.Display -> DisplaySettingsPanel()
                             SettingsPanel.Gestures -> GesturesSettingPanel()
+                            SettingsPanel.Evildad -> EvildadSettingsPanel()
                             SettingsPanel.Account -> AccountSettingsPanel(onRemoveAccount = onRemoveAccount)
                             SettingsPanel.About -> AboutSettingsPanel()
                         }

@@ -51,10 +51,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.capyreader.app.R
 import com.capyreader.app.common.ImagePreview
+import com.capyreader.app.preferences.AppPreferences
 import com.capyreader.app.preferences.AppTheme
 import com.capyreader.app.ui.articles.list.ArticleActionMenu
 import com.capyreader.app.ui.articles.list.ArticleListItem
 import com.capyreader.app.ui.articles.list.ArticleRowSwipeBox
+import com.capyreader.app.ui.collectChangesWithCurrent
 import com.capyreader.app.ui.fixtures.ArticleSample
 import com.capyreader.app.ui.fixtures.PreviewKoinApplication
 import com.capyreader.app.ui.theme.CapyTheme
@@ -63,6 +65,7 @@ import com.jocmp.capy.Article
 import com.jocmp.capy.EnclosureType
 import com.jocmp.capy.MarkRead
 import com.jocmp.capy.articles.relativeTime
+import org.koin.compose.koinInject
 import java.net.URL
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -89,12 +92,20 @@ fun ArticleRow(
 ) {
     val imageURL = article.imageURL
     val isMonochrome = LocalAppTheme.current == AppTheme.MONOCHROME
+    val appPreferences: AppPreferences = koinInject()
+    val doNotDimStarred = appPreferences.evildadOptions.doNotDimStarredArticles.collectChangesWithCurrent().value
     val deEmphasizeFontWeight = article.read && isMonochrome
     val colors = listItemColors(
         selected = selected,
-        read = article.read
+        read = article.read,
+        starred = article.starred,
+        doNotDimStarred = doNotDimStarred,
     )
-    val feedNameColor = findFeedNameColor(read = article.read)
+    val feedNameColor = findFeedNameColor(
+        read = article.read,
+        starred = article.starred,
+        doNotDimStarred = doNotDimStarred,
+    )
     val haptics = LocalHapticFeedback.current
     val (isArticleMenuOpen, setArticleMenuOpen) = remember { mutableStateOf(false) }
     val labelsActions = LocalLabelsActions.current
@@ -302,10 +313,13 @@ fun PlaceholderArticleRow(imagePreview: ImagePreview = ImagePreview.NONE) {
 private fun listItemColors(
     selected: Boolean,
     read: Boolean,
+    starred: Boolean,
+    doNotDimStarred: Boolean = true,
 ): ListItemColors {
     val defaults = ListItemDefaults.colors()
     val isMonochrome = LocalAppTheme.current == AppTheme.MONOCHROME
-    val dimColors = read && !isMonochrome
+    val shouldNotDim = if (doNotDimStarred) starred else false
+    val dimColors = read && !isMonochrome && !shouldNotDim
 
     return ListItemDefaults.colors(
         containerColor = if (selected) colorScheme.surfaceVariant else defaults.containerColor,
@@ -315,11 +329,12 @@ private fun listItemColors(
 }
 
 @Composable
-fun findFeedNameColor(read: Boolean): Color {
+fun findFeedNameColor(read: Boolean, starred: Boolean, doNotDimStarred: Boolean = true): Color {
     val defaults = ListItemDefaults.colors()
     val isMonochrome = LocalAppTheme.current == AppTheme.MONOCHROME
+    val shouldNotDim = if (doNotDimStarred) starred else false
 
-    return if (read && !isMonochrome) {
+    return if (read && !isMonochrome && !shouldNotDim) {
         defaults.disabledHeadlineColor
     } else {
         defaults.overlineColor

@@ -82,6 +82,8 @@ class AppPreferences(context: Context) {
     val showTodayFilter: Preference<Boolean>
         get() = preferenceStore.getBoolean("show_today_filter", true)
 
+    val evildadOptions = EvildadOptions(preferenceStore)
+
     fun clearAll() {
         preferenceStore.clearAll()
     }
@@ -145,6 +147,10 @@ class AppPreferences(context: Context) {
                 "article_list_sort_order",
                 SortOrder.default
             )
+        // evildad
+        val starredSortOrder: Preference<SortOrder>
+            get() = preferenceStore.getEnum("article_list_starred_sort_order", SortOrder. OLDEST_FIRST)
+        // evildad
 
         val showFeedName: Preference<Boolean>
             get() = preferenceStore.getBoolean("article_display_feed_name", true)
@@ -196,5 +202,22 @@ class AppPreferences(context: Context) {
                 "after_read_all_behavior",
                 AfterReadAllBehavior.default
             )
+    }
+
+    class EvildadOptions(private val preferenceStore: PreferenceStore) {
+        val enablePullToRefreshDrawer: Preference<Boolean>
+            get() = preferenceStore.getBoolean("evildad_pull_to_refresh_drawer", true)
+
+        val enableDoubleTapToStar: Preference<Boolean>
+            get() = preferenceStore.getBoolean("evildad_double_tap_to_star", true)
+
+        val doNotDimStarredArticles: Preference<Boolean>
+            get() = preferenceStore.getBoolean("evildad_do_not_dim_starred_articles", true)
+
+        val enableFetchSavedSearchArticles: Preference<Boolean>
+            get() = preferenceStore.getBoolean("evildad_enable_fetch_saved_search_articles", false)
+
+        val savedSearchLabelToFetch: Preference<String>
+            get() = preferenceStore.getString("evildad_saved_search_label_to_fetch", "")
     }
 }

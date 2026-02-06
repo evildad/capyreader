@@ -29,4 +29,10 @@ class AccountPreferences(
 
     val keywordBlocklist: Preference<Set<String>>
         get() = store.getStringSet("keyword_blocklist")
+
+    val enableFetchSavedSearchArticles: Preference<Boolean>
+        get() = store.getBoolean("enable_fetch_saved_search_articles", false)
+
+    val savedSearchLabelToFetch: Preference<String>
+        get() = store.getString("saved_search_label_to_fetch", "")
 }

@@ -244,7 +244,8 @@ fun SwipeRefresh(
             state = s,
             refreshTriggerDistance = trigger,
             icon = icon,
-            clockwise = (indicatorAlignment as BiasAlignment).verticalBias != 1f
+            clockwise = (indicatorAlignment as BiasAlignment).verticalBias != 1f,
+            elevation = 6.dp
         )
     },
     clipIndicatorToPadding: Boolean = true,

@@ -17,8 +17,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import com.capyreader.app.R
 import com.capyreader.app.common.AudioEnclosure
@@ -31,6 +33,7 @@ import com.capyreader.app.ui.ConnectivityType
 import com.capyreader.app.ui.LocalConnectivity
 import com.capyreader.app.ui.LocalLinkOpener
 import com.capyreader.app.ui.articles.ColumnScrollbar
+import com.capyreader.app.ui.articles.LocalArticleActions
 import com.capyreader.app.ui.articles.media.ImageSaver
 import com.capyreader.app.ui.components.WebView
 import com.capyreader.app.ui.components.WebViewState
@@ -62,6 +65,10 @@ fun ArticleReader(
     val successMessage = stringResource(R.string.media_save_success)
     val failureMessage = stringResource(R.string.media_save_failure)
     val shareFailureMessage = stringResource(R.string.media_share_failure)
+
+    // Get the star action from parent
+    val articleActions = LocalArticleActions.current
+    val haptics = LocalHapticFeedback.current
 
     fun showSnackbar(message: String) {
         scope.launchUI {
@@ -113,6 +120,14 @@ fun ArticleReader(
         onOpenLink = { linkOpener.open(it) },
         onOpenAudioPlayer = onSelectAudio,
         onPauseAudio = onPauseAudio,
+        onToggleStar = {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (article.starred) {
+                articleActions.unstar(article.id)
+            } else {
+                articleActions.star(article.id)
+            }
+        },
         currentAudioUrl = currentAudioUrl,
         isAudioPlaying = isAudioPlaying,
     )
@@ -163,7 +178,11 @@ fun ArticleReader(
 }
 
 @Composable
-fun ScrollableWebView(webViewState: WebViewState, article: Article, showImages: Boolean) {
+fun ScrollableWebView(
+    webViewState: WebViewState,
+    article: Article,
+    showImages: Boolean
+) {
     var maxHeight by remember { mutableFloatStateOf(0f) }
     val scrollState = rememberSaveable(article.id, saver = ScrollState.Saver) {
         ScrollState(initial = 0)

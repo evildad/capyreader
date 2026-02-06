@@ -1,6 +1,7 @@
 package com.jocmp.capy.accounts.feedbin
 
 import com.jocmp.capy.AccountDelegate
+import com.jocmp.capy.AccountPreferences
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.Feed
 import com.jocmp.capy.accounts.AddFeedResult
@@ -41,9 +42,10 @@ import java.time.ZonedDateTime
 
 internal class FeedbinAccountDelegate(
     private val database: Database,
+    private val preferences: AccountPreferences,
     private val feedbin: Feedbin
 ) : AccountDelegate {
-    private val articleRecords = ArticleRecords(database)
+    private val articleRecords = ArticleRecords(database, preferences)
     private val enclosureRecords = EnclosureRecords(database)
     private val feedRecords = FeedRecords(database)
     private val taggingRecords = TaggingRecords(database)

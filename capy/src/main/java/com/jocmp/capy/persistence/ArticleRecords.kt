@@ -3,6 +3,7 @@ package com.jocmp.capy.persistence
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrDefault
+import com.jocmp.capy.AccountPreferences
 import com.jocmp.capy.Article
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.ArticleNotification
@@ -26,12 +27,13 @@ import kotlinx.coroutines.flow.map
 import java.time.ZonedDateTime
 
 internal class ArticleRecords internal constructor(
-    private val database: Database
+    private val database: Database,
+    private val preferences: AccountPreferences,
 ) {
     val byStatus = ByArticleStatus(database)
     val byFeed = ByFeed(database)
     val bySavedSearch = BySavedSearch(database)
-    val byToday = ByToday(database)
+    val byToday = ByToday(database, preferences)
 
     suspend fun find(articleID: String): Article? = withIOContext {
         database.articlesQueries.findBy(

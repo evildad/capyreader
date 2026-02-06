@@ -36,7 +36,7 @@ internal class LocalAccountDelegate(
     private val preferences: AccountPreferences,
 ) : AccountDelegate {
     private val feedRecords = FeedRecords(database)
-    private val articleRecords = ArticleRecords(database)
+    private val articleRecords = ArticleRecords(database, preferences)
     private val taggingRecords = TaggingRecords(database)
     private val enclosureRecords = EnclosureRecords(database)
 

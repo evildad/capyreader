@@ -3,9 +3,11 @@ package com.capyreader.app.ui.components.pullrefresh
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -133,51 +135,71 @@ fun SwipeRefreshIndicator(
         }
     }
 
-    Surface(
-        modifier = modifier
-            .size(size = sizes.size)
-            .graphicsLayer {
-                // Translate the indicator according to the slingshot and the Position of the Swipe
-                // to refresh.
-                translationY = if (clockwise) {
-                    offset - indicatorHeight
-                } else {
-                    indicatorHeight - offset
-                }
+    // Only show indicator when actively pulling or refreshing
+    val shouldShow = state.isSwipeInProgress || state.isRefreshing || offset > 0f
 
-                val scaleFraction = if (scale && !state.isRefreshing) {
-                    val progress = offset / indicatorRefreshTrigger.coerceAtLeast(1f)
+    if (shouldShow) {
+        Surface(
+            modifier = modifier
+                .size(size = sizes.size)
+                .graphicsLayer {
+                    // Translate the indicator according to the slingshot and the Position of the Swipe
+                    // to refresh.
+                    translationY = if (clockwise) {
+                        offset - indicatorHeight
+                    } else {
+                        indicatorHeight - offset
+                    }
 
-                    // We use LinearOutSlowInEasing to speed up the scale in
-                    LinearOutSlowInEasing
-                        .transform(progress)
-                        .coerceIn(0f, 1f)
-                } else 1f
+                    val scaleFraction = if (scale && !state.isRefreshing) {
+                        val progress = offset / indicatorRefreshTrigger.coerceAtLeast(1f)
 
-                scaleX = scaleFraction
-                scaleY = scaleFraction
-            },
-        shape = shape,
-        color = backgroundColor,
-        shadowElevation = elevation
-    ) {
-        val alpha = if (fade) {
-            (state.indicatorOffset / indicatorRefreshTrigger).coerceIn(0f, 1f)
-        } else {
-            1f
-        }
+                        // We use LinearOutSlowInEasing to speed up the scale in
+                        LinearOutSlowInEasing
+                            .transform(progress)
+                            .coerceIn(0f, 1f)
+                    } else 1f
 
-        Box(
-            modifier = Modifier
-                .size(20.dp)
-                .alpha(alpha),
-            contentAlignment = Alignment.Center
+                    scaleX = scaleFraction
+                    scaleY = scaleFraction
+                },
+            shape = shape,
+            color = backgroundColor,
+            shadowElevation = elevation
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-            )
+            val alpha = if (fade) {
+                (state.indicatorOffset / indicatorRefreshTrigger).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                if (state.isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(sizes.size * 0.7f),
+                        color = contentColor,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    val iconAlpha = if (fade) {
+                        (state.indicatorOffset / indicatorRefreshTrigger).coerceIn(0f, 1f)
+                    } else {
+                        1f
+                    }
+                    Icon(
+                        modifier = Modifier
+                            .size(sizes.size * 0.5f)
+                            .alpha(iconAlpha),
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = contentColor,
+                    )
+                }
+            }
         }
     }
 }

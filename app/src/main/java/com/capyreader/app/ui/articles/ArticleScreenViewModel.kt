@@ -75,7 +75,11 @@ class ArticleScreenViewModel(
 
     private var _showUnauthorizedMessage by mutableStateOf(UnauthorizedMessageState.HIDE)
 
+    // evildad
     val sortOrder = appPreferences.articleListOptions.sortOrder.stateIn(viewModelScope)
+
+    val starredSortOrder = appPreferences.articleListOptions.starredSortOrder.stateIn(viewModelScope)
+    //evildad
 
     val afterReadAll =
         appPreferences.articleListOptions.afterReadAllBehavior.stateIn(viewModelScope)
@@ -93,15 +97,24 @@ class ArticleScreenViewModel(
             filter,
             _searchQuery,
             articlesSince,
-            sortOrder
-        ) { filter, query, since, sort ->
+            sortOrder,
+            starredSortOrder  // Add this
+        ) { filter, query, since, defaultSort, starredSort ->
+            // Use starred sort order when viewing starred items, otherwise use default
+            val effectiveSortOrder = if (filter.status == STARRED) {
+                starredSort
+            } else {
+                defaultSort
+            }
+
             account.buildArticlePager(
                 filter = filter,
                 query = query,
-                sortOrder = sort,
+                sortOrder = effectiveSortOrder,
                 since = since
             ).flow
         }.flatMapLatest { it }
+    //evildad
 
     val folders: Flow<List<Folder>> = combine(
         account.folders,

@@ -1,6 +1,7 @@
 package com.jocmp.capy.accounts.reader
 
 import com.jocmp.capy.AccountDelegate
+import com.jocmp.capy.AccountPreferences
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.Feed
 import com.jocmp.capy.accounts.AddFeedResult
@@ -45,10 +46,11 @@ import java.util.concurrent.atomic.AtomicReference
 internal class ReaderAccountDelegate(
     private val source: Source,
     private val database: Database,
+    private val preferences: AccountPreferences,
     private val googleReader: GoogleReader,
 ) : AccountDelegate {
     private var postToken = AtomicReference<String?>(null)
-    private val articleRecords = ArticleRecords(database)
+    private val articleRecords = ArticleRecords(database, preferences)
     private val feedRecords = FeedRecords(database)
     private val enclosureRecords = EnclosureRecords(database)
     private val taggingRecords = TaggingRecords(database)
@@ -266,6 +268,15 @@ internal class ReaderAccountDelegate(
         refreshAllSavedSearches()
         refreshArticleState()
         fetchMissingArticles()
+        
+        if (preferences.enableFetchSavedSearchArticles.get()) {
+            val labelToFetch = preferences.savedSearchLabelToFetch.get()
+            if (labelToFetch.isNotBlank()) {
+                fetchSavedSearchArticles(savedSearchID = userLabel(labelToFetch))
+            } else {
+                fetchAllSavedSearchArticles()
+            }
+        }
     }
 
     private fun upsertTaggings(subscription: Subscription) {
@@ -495,6 +506,42 @@ internal class ReaderAccountDelegate(
                         url = it.url.toString(),
                         type = it.type,
                         articleID = item.hexID,
+                    )
+                }
+            }
+        }
+    }
+
+    // ADD THESE TWO NEW FUNCTIONS:
+    private suspend fun fetchAllSavedSearchArticles() {
+        coroutineScope {
+            savedSearchRecords.allIDs()
+                .forEach { savedSearchID ->
+                    launch {
+                        fetchSavedSearchArticles(savedSearchID = savedSearchID)
+                    }
+                }
+        }
+    }
+
+    private suspend fun fetchSavedSearchArticles(savedSearchID: String) {
+        withResult(
+            googleReader.streamItemsIDs(
+                stream = Stream.UserLabel(savedSearchID)
+            )
+        ) { result ->
+            val articleIDs = result.itemRefs.map { it.hexID }
+
+            database.transactionWithErrorHandling {
+                savedSearchRecords.deleteOrphanedEntries(
+                    savedSearchID = savedSearchID,
+                    excludedIDs = articleIDs
+                )
+
+                articleIDs.forEach { articleID ->
+                    savedSearchRecords.upsertArticle(
+                        articleID = articleID,
+                        savedSearchID = savedSearchID
                     )
                 }
             }

@@ -65,6 +65,7 @@ data class Account(
 
         Source.FEEDBIN -> FeedbinAccountDelegate(
             database = database,
+            preferences = preferences,
             feedbin = Feedbin.forAccount(
                 path = cacheDirectory,
                 preferences = preferences
@@ -74,6 +75,7 @@ data class Account(
         Source.MINIFLUX,
         Source.MINIFLUX_TOKEN -> MinifluxAccountDelegate(
             database = database,
+            preferences = preferences,
             miniflux = Miniflux.forAccount(
                 path = cacheDirectory,
                 preferences = preferences,
@@ -91,7 +93,7 @@ data class Account(
         )
     }
 ) {
-    internal val articleRecords = ArticleRecords(database)
+    internal val articleRecords = ArticleRecords(database, preferences)
     private val enclosureRecords = EnclosureRecords(database)
     private val feedRecords = FeedRecords(database)
     private val folderRecords = FolderRecords(database)

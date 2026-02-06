@@ -188,6 +188,17 @@
     <string name="settings_panel_display_title">Display &amp; Appearance</string>
     <string name="settings_panel_notifications_title">Notifications</string>
     <string name="settings_panel_gestures_title">Gestures</string>
+    <string name="settings_panel_evildad_title">Evildad</string>
+    <string name="settings_evildad_pull_to_refresh_drawer_title">Pull down to refresh navigation drawer</string>
+    <string name="settings_evildad_pull_to_refresh_drawer_subtitle">Enable swipe-to-refresh gesture in the navigation drawer</string>
+    <string name="settings_evildad_double_tap_to_star_title">Double tap to star/unstar</string>
+    <string name="settings_evildad_double_tap_to_star_subtitle">Double tap an article to toggle its starred status</string>
+    <string name="settings_evildad_do_not_dim_starred_title">Do not dim starred articles</string>
+    <string name="settings_evildad_do_not_dim_starred_subtitle">Keep starred articles prominent even when read</string>
+    <string name="settings_evildad_fetch_saved_search_title">Fetch saved search articles on refresh</string>
+    <string name="settings_evildad_fetch_saved_search_subtitle">Sync articles from a specific saved search label</string>
+    <string name="settings_evildad_saved_search_label_hint">Saved search label name</string>
+    <string name="settings_evildad_starred_sort_order_title">Starred articles sort order</string>
     <string name="settings_account_title">Account</string>
     <string name="settings_about_title">About</string>
     <string name="settings_list_top_bar_title">Settings</string>
@@ -322,4 +333,5 @@
     <string name="audio_player_close">Close player</string>
     <string name="audio_player_skip_back">Skip back 30 seconds</string>
     <string name="audio_player_skip_forward">Skip forward 30 seconds</string>
+    <string name="article_list_starred_sort_title">Starred articles sort order</string>
 </resources>
